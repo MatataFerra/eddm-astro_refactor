@@ -10,6 +10,8 @@ export interface TripStop {
   arrivalDate: string | Date | null;
   description: string | null;
   stopImage: string | null;
+  /** El lugar de los artículos que corresponde a la parada; null si no tiene */
+  geolocationId?: number | null;
 }
 
 export interface Trip {

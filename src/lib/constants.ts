@@ -17,6 +17,7 @@ export const APP_ROUTER = {
   TALES: `${APP_ROUTES.tales}`,
   TALE: (slug: string) => `${APP_ROUTES.tales}/${slug}`,
   TRIP: `${APP_ROUTES.trip}`,
+  TRIP_STOP: (id: string) => `${APP_ROUTES.trip}#parada-${id}`,
   FURTHER_TIME: `${APP_ROUTES.furtherTime}`,
   FURTHER_TIME_ARTICLE: (slug: string) => `${APP_ROUTES.furtherTime}/${slug}`,
   POEMS: `${APP_ROUTES.poems}`,

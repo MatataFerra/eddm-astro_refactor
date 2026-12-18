@@ -1,4 +1,5 @@
-import { placeKey, type TripWeek } from '@/lib/adapters/trip-adapter';
+import { placeKey, type TripPlace, type TripWeek } from '@/lib/adapters/trip-adapter';
+import { APP_ROUTER } from '@/lib/constants';
 import type { Trip, TripStop } from '@/lib/interfaces/recorrido';
 
 // Algunos países se cargaron en inglés o sin tilde
@@ -20,6 +21,8 @@ export type RouteStop = {
   photo: string | null;
   mapsUrl: string | null;
   coordinates: [longitude: number, latitude: number];
+  /** El lugar de los artículos que le corresponde, si se vinculó en el backend */
+  placeId: number | null;
   /** Las semanas del viaje que cuentan esta parada */
   weeks: Pick<TripWeek, 'title' | 'href'>[];
 };
@@ -56,22 +59,44 @@ export function arrivalDay(value: TripStop['arrivalDate']): string | null {
 }
 
 /**
- * Cada semana va a la parada con su nombre a la que ya había llegado; si llegué más de una vez, a la
- * última antes de la semana.
+ * La parada de un lugar a la que ya había llegado cuando terminó la semana; si llegué más de una vez,
+ * la última. Una parada vinculada en el backend se reconoce por el id del lugar (Tahawai es
+ * Katikati); las demás, por el nombre.
  */
+function stopOf(stops: RouteStop[], place: Pick<TripPlace, 'id' | 'name'>, until: string) {
+  const key = placeKey(place.name);
+  return stops
+    .filter((stop) =>
+      stop.placeId != null ? stop.placeId === place.id : placeKey(stop.city) === key
+    )
+    .filter((stop) => stop.date && stop.date <= until)
+    .at(-1);
+}
+
 function weeksByStop(stops: RouteStop[], weeks: TripWeek[]) {
   const found = new Map<string, RouteStop['weeks']>();
   for (const week of weeks) {
     if (!week.to) continue;
-    for (const place of new Set(week.places.map((p) => placeKey(p.name)))) {
-      const stop = stops
-        .filter((s) => placeKey(s.city) === place && s.date && s.date <= week.to!)
-        .at(-1);
-      if (!stop) continue;
+    const seen = new Set<string>();
+    for (const place of week.places) {
+      const stop = stopOf(stops, place, week.to);
+      if (!stop || seen.has(stop.id)) continue;
+      seen.add(stop.id);
       found.set(stop.id, [...(found.get(stop.id) ?? []), { title: week.title, href: week.href }]);
     }
   }
   return found;
+}
+
+/** Cada lugar de la semana con el link a su parada en el recorrido, si la tiene */
+export function linkWeekPlaces(week: TripWeek, stops: RouteStop[]): TripWeek {
+  return {
+    ...week,
+    places: week.places.map((place) => {
+      const stop = week.to ? stopOf(stops, place, week.to) : undefined;
+      return { ...place, href: stop ? APP_ROUTER.TRIP_STOP(stop.id) : null };
+    }),
+  };
 }
 
 export function adaptRoute(trip: Trip | null | undefined, weeks: TripWeek[]): Route {
@@ -86,6 +111,7 @@ export function adaptRoute(trip: Trip | null | undefined, weeks: TripWeek[]): Ro
       photo: stop.stopImage || null,
       mapsUrl: stop.googleMapsUrl || null,
       coordinates: [stop.longitude, stop.latitude],
+      placeId: stop.geolocationId ?? null,
       weeks: [],
     }));
 

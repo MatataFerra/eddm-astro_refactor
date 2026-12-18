@@ -25,14 +25,20 @@ interface Props {
 const { week, summary, days, prev, next } = Astro.props;
 
 const listFormat = new Intl.ListFormat('es', { type: 'conjunction' });
-const places = listFormat.format(week.places.map((place) => place.name));
+// "Katikati y Gisborne", con cada lugar que está en el mapa como link a su parada
+const placeParts = listFormat
+  .formatToParts(week.places.map((place) => place.name))
+  .map((part, index) => ({
+    text: part.value,
+    href: part.type === 'element' ? week.places[index / 2]?.href : null,
+  }));
 
 function when() {
   if (!week.from) return summary?.trim() || null;
   const year = new Date(`${week.to ?? week.from}T00:00:00Z`).getUTCFullYear();
   const range = formatDayRange(week.from, week.to);
   const lead = week.to && week.to !== week.from ? 'Del' : 'El';
-  return `${lead} ${range} de ${year}${places ? `, desde ${places}` : ''}.`;
+  return `${lead} ${range} de ${year}`;
 }
 
 const dayLabel = (day: TripDay) =>
@@ -46,7 +52,29 @@ const dayLabel = (day: TripDay) =>
     <h1 class="font-bodoni text-[clamp(44px,8vw,88px)] leading-[1.02] font-semibold tracking-[-0.01em] text-balance">
       {week.title}
     </h1>
-    {when() && <p class="text-muted mt-3 text-[17px] text-pretty">{when()}</p>}
+    {when() && (
+      <p class="text-muted mt-3 text-[17px] text-pretty">
+        {when()}
+        {week.from && placeParts.length > 0 && (
+          <>
+            , desde{' '}
+            {placeParts.map((part) =>
+              part.href ? (
+                <a
+                  href={part.href}
+                  class="hover:text-lamp decoration-rule hover:decoration-lamp underline underline-offset-4 transition-colors duration-200"
+                >
+                  {part.text}
+                </a>
+              ) : (
+                part.text
+              )
+            )}
+          </>
+        )}
+        {week.from && '.'}
+      </p>
+    )}
   </header>
 
   {week.cover && (

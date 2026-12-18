@@ -41,7 +41,14 @@ const MONTHS = [
 
 const PROLOGUE_PLACE = 'Antes de salir';
 
-export type TripPlace = { name: string; photo: string | null };
+export type TripPlace = {
+  /** Id del lugar en el backend; las paradas del recorrido apuntan a él */
+  id: number | null;
+  name: string;
+  photo: string | null;
+  /** La parada del recorrido donde estaba; null si el lugar no está en el mapa */
+  href: string | null;
+};
 
 export type TripWeek = {
   slug: string;
@@ -118,8 +125,10 @@ const displayPlace = (name: string) => {
 
 export function adaptWeekPlaces(geolocations: Article['geolocations']): TripPlace[] {
   return (geolocations ?? []).map(({ geolocation }) => ({
+    id: geolocation.id,
     name: displayPlace(geolocation.location),
     photo: geolocation.metadata?.imgUrl || null,
+    href: null,
   }));
 }
 
