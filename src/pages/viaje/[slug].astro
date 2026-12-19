@@ -4,18 +4,21 @@ import Week from '@/components/viaje/carta/Week.astro';
 import { getArticleContentFromNotion } from '@/lib/api/get-notion-content';
 import { getContentNavigate } from '@/lib/api/get-content-navigate';
 import { getCurrentLocation } from '@/lib/api/get-current-location';
+import { getTrip } from '@/lib/api/get-trip';
 import {
   adaptTripWeek,
   adaptWeekDays,
   adaptWeekPlaces,
   sortTripEntries,
 } from '@/lib/adapters/trip-adapter';
+import { adaptRoute, linkWeekPlaces } from '@/lib/adapters/route-adapter';
 import { processDiario } from '@/lib/markdown/process';
 import { APP_ROUTER } from '@/lib/constants';
 import type { Neighbor } from '@/lib/adapters/reading-adapter';
 import type { ContentBySlug, ContentNavigate } from '@/lib/interfaces/share';
 import type { Article } from '@/lib/interfaces/articles';
 import type { Location } from '@/lib/interfaces/location';
+import type { Trip } from '@/lib/interfaces/recorrido';
 
 const SLUG_PATTERN = /^[a-z0-9-]{1,100}$/;
 
@@ -27,9 +30,10 @@ if (!slug || !SLUG_PATTERN.test(slug)) return Astro.redirect('/404');
 const response = await getArticleContentFromNotion<ContentBySlug<Article>>({ query: slug });
 if (!response?.data) return Astro.redirect('/404');
 
-const [articles, location] = await Promise.all([
+const [articles, location, trip] = await Promise.all([
   getContentNavigate<ContentNavigate[]>('articles'),
   getCurrentLocation<Location>(),
+  getTrip<Trip>(),
 ]);
 
 // El viaje ya terminó: la semana casi no cambia, así que la sirve el CDN de Vercel
@@ -42,9 +46,11 @@ const toNeighbor = (entry: ContentNavigate | undefined): Neighbor =>
   entry ? { title: entry.title, href: APP_ROUTER.ARTICLE(entry.slug) } : null;
 
 const sections = await processDiario(article.md_content);
+// Cada lugar de la semana lleva a su parada en el recorrido
+const { stops } = adaptRoute(trip?.data, []);
 const { days, week } = await adaptWeekDays(
   sections,
-  adaptTripWeek(article, adaptWeekPlaces(article.geolocations))
+  linkWeekPlaces(adaptTripWeek(article, adaptWeekPlaces(article.geolocations)), stops)
 );
 ---
 
