@@ -7,6 +7,7 @@ import { getTrip } from '@/lib/api/get-trip';
 import { getCurrentLocation } from '@/lib/api/get-current-location';
 import { adaptRoute } from '@/lib/adapters/route-adapter';
 import { getTripWeeks } from '@/lib/adapters/trip-adapter';
+import { getFurtherTexts } from '@/lib/adapters/further-adapter';
 import { APP_ROUTER } from '@/lib/constants';
 import { formatMonthRange } from '@/lib/dates';
 import type { Location } from '@/lib/interfaces/location';
@@ -14,15 +15,17 @@ import type { Trip } from '@/lib/interfaces/recorrido';
 
 export const prerender = true;
 
-const [trip, tripWeeks, location] = await Promise.all([
+const [trip, tripWeeks, furtherTexts, location] = await Promise.all([
   getTrip<Trip>(),
   getTripWeeks(),
+  getFurtherTexts(),
   getCurrentLocation<Location>(),
 ]);
 
 const route = adaptRoute(
   trip?.data,
-  tripWeeks.map(({ week }) => week)
+  tripWeeks.map(({ week }) => week),
+  furtherTexts
 );
 const { legs, stops } = route;
 

@@ -16,6 +16,8 @@ interface Props {
   title: string;
   createdAt?: Date | string | null;
   place?: string | null;
+  /** Dónde pasó lo que cuento, con el link a su parada si está en el recorrido */
+  setting?: { name: string; href: string | null } | null;
   /** Epígrafe: la línea que acompaña al texto en los listados */
   epigraph?: string | null;
   cover?: string | null;
@@ -30,6 +32,7 @@ const {
   title,
   createdAt,
   place,
+  setting,
   epigraph,
   cover,
   verse = false,
@@ -50,7 +53,25 @@ const blocks = await Promise.all(
     <h1 class="font-bodoni text-[clamp(44px,8vw,88px)] leading-[1.02] font-semibold tracking-[-0.01em] text-balance">
       {title}
     </h1>
-    <p class="text-muted mt-3 text-[17px]">{kind}</p>
+    <p class="text-muted mt-3 text-[17px]">
+      {kind}
+      {setting && (
+        <>
+          . Pasó en{' '}
+          {setting.href ? (
+            <a
+              href={setting.href}
+              class="hover:text-lamp decoration-rule hover:decoration-lamp underline underline-offset-4 transition-colors duration-200"
+            >
+              {setting.name}
+            </a>
+          ) : (
+            setting.name
+          )}
+          .
+        </>
+      )}
+    </p>
     {createdAt && (
       <Dateline
         place={place ?? undefined}

@@ -4,12 +4,16 @@ import Reading from '@/components/share/carta/Reading.astro';
 import { getContentNavigate } from '@/lib/api/get-content-navigate';
 import { getCurrentLocation } from '@/lib/api/get-current-location';
 import { getArticleContentFromNotion } from '@/lib/api/get-notion-content';
+import { getTrip } from '@/lib/api/get-trip';
+import { adaptRoute, stopOf } from '@/lib/adapters/route-adapter';
+import { adaptWeekPlaces } from '@/lib/adapters/trip-adapter';
 import { withNeighbors, type Neighbor } from '@/lib/adapters/reading-adapter';
 import { APP_ROUTER } from '@/lib/constants';
 import { processDiario } from '@/lib/markdown/process';
 import type { ContentBySlug, ContentNavigate } from '@/lib/interfaces/share';
 import type { Article } from '@/lib/interfaces/articles';
 import type { Location } from '@/lib/interfaces/location';
+import type { Trip } from '@/lib/interfaces/recorrido';
 
 export const prerender = true;
 
@@ -32,16 +36,23 @@ interface Props {
 const { slug } = Astro.params;
 const { prev, next } = Astro.props;
 
-const [response, location] = await Promise.all([
+const [response, location, trip] = await Promise.all([
   getArticleContentFromNotion<ContentBySlug<Article>>({ query: slug }),
   getCurrentLocation<Location>(),
+  getTrip<Trip>(),
 ]);
 
 if (!response || !response.data) return Astro.redirect('/404');
 
 const entry = response.data;
 const sections = await processDiario(entry.md_content);
-const extra = { epigraph: entry.summary, cover: entry.header?.url };
+// El primer lugar del texto, con el link a su parada en el recorrido
+const [place] = adaptWeekPlaces(entry.geolocations);
+const stop = place ? stopOf(adaptRoute(trip?.data, []).stops, place) : undefined;
+const setting = place
+  ? { name: place.name, href: stop ? APP_ROUTER.TRIP_STOP(stop.id) : null }
+  : null;
+const extra = { epigraph: entry.summary, cover: entry.header?.url, setting };
 ---
 
 <Layout title={`${entry.title} | El diario de Mati`} timeZone={location?.data?.metadata?.timeZone}>
