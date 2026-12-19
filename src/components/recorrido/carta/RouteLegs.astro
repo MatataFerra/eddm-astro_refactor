@@ -57,7 +57,7 @@ const when = (leg: RouteLeg) => (leg.from ? formatMonthRange(leg.from, leg.to) :
             </h3>
             {stop.date && <p class="text-muted mt-1 text-[15px]">{formatLongDate(stop.date)}</p>}
             {stop.text && <p class="mt-4 text-[18px] leading-[1.6] text-pretty">{stop.text}</p>}
-            {(stop.weeks.length > 0 || stop.mapsUrl) && (
+            {(stop.weeks.length > 0 || stop.memories.length > 0 || stop.mapsUrl) && (
               <p class="text-muted mt-4 text-[15px] leading-relaxed">
                 {stop.weeks.length > 0 && (
                   <>
@@ -73,6 +73,29 @@ const when = (leg: RouteLeg) => (leg.from ? formatMonthRange(leg.from, leg.to) :
                         {i < stop.weeks.length - 2
                           ? ', '
                           : i === stop.weeks.length - 2
+                            ? ' y '
+                            : ''}
+                      </>
+                    ))}
+                    .{' '}
+                  </>
+                )}
+                {stop.memories.length > 0 && (
+                  <>
+                    Lo recuerdo en{' '}
+                    {stop.memories.map((memory, i) => (
+                      <>
+                        «
+                        <a
+                          href={memory.href}
+                          class="hover:text-lamp decoration-rule hover:decoration-lamp underline underline-offset-4 transition-colors duration-200"
+                        >
+                          {memory.title}
+                        </a>
+                        »
+                        {i < stop.memories.length - 2
+                          ? ', '
+                          : i === stop.memories.length - 2
                             ? ' y '
                             : ''}
                       </>

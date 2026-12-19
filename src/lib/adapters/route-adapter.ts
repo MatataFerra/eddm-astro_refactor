@@ -25,6 +25,15 @@ export type RouteStop = {
   placeId: number | null;
   /** Las semanas del viaje que cuentan esta parada */
   weeks: Pick<TripWeek, 'title' | 'href'>[];
+  /** Los textos de "más acá en el tiempo" que pasaron acá */
+  memories: PlaceText[];
+};
+
+/** Un escrito fuera de las semanas que pasó en algún lugar del recorrido */
+export type PlaceText = {
+  title: string;
+  href: string;
+  places: Pick<TripPlace, 'id' | 'name'>[];
 };
 
 /** Un tramo: las paradas seguidas en un mismo país */
@@ -59,17 +68,21 @@ export function arrivalDay(value: TripStop['arrivalDate']): string | null {
 }
 
 /**
- * La parada de un lugar a la que ya había llegado cuando terminó la semana; si llegué más de una vez,
- * la última. Una parada vinculada en el backend se reconoce por el id del lugar (Tahawai es
- * Katikati); las demás, por el nombre.
+ * La parada de un lugar a la que ya había llegado en `until`; si llegué más de una vez, la última.
+ * Sin `until`, la última de todas. Una parada vinculada en el backend se reconoce por el id del lugar
+ * (Tahawai es Katikati); las demás, por el nombre.
  */
-function stopOf(stops: RouteStop[], place: Pick<TripPlace, 'id' | 'name'>, until: string) {
+export function stopOf(
+  stops: RouteStop[],
+  place: Pick<TripPlace, 'id' | 'name'>,
+  until?: string | null
+) {
   const key = placeKey(place.name);
   return stops
     .filter((stop) =>
       stop.placeId != null ? stop.placeId === place.id : placeKey(stop.city) === key
     )
-    .filter((stop) => stop.date && stop.date <= until)
+    .filter((stop) => !until || (stop.date && stop.date <= until))
     .at(-1);
 }
 
@@ -99,7 +112,11 @@ export function linkWeekPlaces(week: TripWeek, stops: RouteStop[]): TripWeek {
   };
 }
 
-export function adaptRoute(trip: Trip | null | undefined, weeks: TripWeek[]): Route {
+export function adaptRoute(
+  trip: Trip | null | undefined,
+  weeks: TripWeek[],
+  texts: PlaceText[] = []
+): Route {
   const stops: RouteStop[] = [...(trip?.stops ?? [])]
     .sort((a, b) => a.order - b.order)
     .map((stop) => ({
@@ -113,10 +130,14 @@ export function adaptRoute(trip: Trip | null | undefined, weeks: TripWeek[]): Ro
       coordinates: [stop.longitude, stop.latitude],
       placeId: stop.geolocationId ?? null,
       weeks: [],
+      memories: [],
     }));
 
   const found = weeksByStop(stops, weeks);
   for (const stop of stops) stop.weeks = found.get(stop.id) ?? [];
+  for (const text of texts) {
+    for (const place of text.places) stopOf(stops, place)?.memories.push(text);
+  }
 
   const legs: RouteLeg[] = [];
   for (const stop of stops) {
